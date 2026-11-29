@@ -1,33 +1,15 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal, Tuple
 
 import torch
 import torch.utils.mobile_optimizer
-from pydantic import BaseModel, Field
 from seisbench.models import PhaseNet
 
+from torch_models.metadata import phasenet_metadata
+
 logging.basicConfig(level=logging.INFO)
-
-
-class ModelArgs(BaseModel):
-    P_threshold: float = 0.3
-    S_threshold: float = 0.3
-    blinding: Tuple[int, int] = (250, 250)
-    normalization: Literal["std", "peak"]
-    vertical_first: bool
-    noise_index: int
-
-
-class ModelMetaData(BaseModel):
-    model_name: str
-    version: int = 1
-    docstring: str
-    model_args: ModelArgs
-    packed: datetime = Field(default_factory=lambda: datetime.now(tz=timezone.utc))
 
 
 class PhaseNetExporter:
@@ -51,24 +33,9 @@ class PhaseNetExporter:
         if optimize_for_mobil:
             script = torch.utils.mobile_optimizer.optimize_for_mobile(script)
 
-        if not self.model._weights_metadata:
-            raise ValueError("Model Metadata is undefined (model._weights_metadata)")
+        meta_data = phasenet_metadata(self.model, self.model_name)
 
-        weights_metadata: dict = self.model._weights_metadata
-        version = weights_metadata.get("version", 1)
-        weights_metadata["model_name"] = self.model_name
-
-        model_args = weights_metadata["model_args"]
-        model_args["normalization"] = model_args.get("norm", "std")
-        model_args["vertical_first"] = model_args["component_order"] == "ZNE"
-        model_args["noise_index"] = 0 if model_args["phases"].startswith("N") else 2
-        model_args.update(weights_metadata["default_args"])
-
-        weights_metadata["model_args"] = model_args
-
-        meta_data = ModelMetaData(**weights_metadata)
-
-        filename = path / f"PhaseNet-{self.model_name}-v{version}.pt"
+        filename = path / f"PhaseNet-{self.model_name}-v{meta_data.version}.pt"
         logging.info("Saving TorchScript model to %s", filename)
 
         torch.jit.save(
