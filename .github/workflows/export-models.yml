@@ -1,4 +1,4 @@
-name: TorchScript Models
+name: Export models
 
 on:
   pull_request:
@@ -8,33 +8,43 @@ on:
       - "v*"
 
 jobs:
-  build-torchscript:
-    name: Build TorchScript models
+  export:
+    name: Export PhaseNet models
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.9"
+          # TensorFlow 2.10, the TFLite version on the sensors, needs <= 3.10.
+          python-version: "3.10"
           cache: "pip" # caching pip dependencies
           cache-dependency-path: "**/pyproject.toml"
       - name: Install dependencies
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install .
-      - name: Export models to TorchScript
+      - name: Export TFLite models
+        # Fails if any model's output differs from SeisBench's.
+        run: seisbench-phasenet-export-tflite dist/tflite --release "${GITHUB_REF_NAME}"
+      - name: Export TorchScript models
         run: |
           seisbench-phasenet-export dist/torchscript-seisbench-phasenet/
           cd dist/torchscript-seisbench-phasenet/
           tar -zcvf ../torchscript-seisbench-phasenet.tar.gz *.pt
-      - name: Upload TorchScript PhaseNet artifacts
-        uses: actions/upload-artifact@v3
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Upload TFLite models
+        uses: actions/upload-artifact@v4
         with:
-          name: torchscript-seisbench-phasenet
-          path: dist/torchscript-seisbench-phasenet/*.pt
+          name: phasenet-tflite
+          path: dist/tflite/
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: dist/torchscript-seisbench-phasenet.tar.gz
+          # Firmware from before the TFLite port (seismiq-net/ringnes) downloads
+          # releases/latest/download/torchscript-seisbench-phasenet.tar.gz.
+          # Keep "latest" on v0.0.1 for it; current ringnes pins its release.
+          make_latest: false
+          files: |
+            dist/tflite/*.tflite
+            dist/tflite/phasenet-tflite.json
+            dist/torchscript-seisbench-phasenet.tar.gz
