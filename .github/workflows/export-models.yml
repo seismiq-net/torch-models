@@ -1,9 +1,13 @@
 name: Export models
 
 on:
+  # The export checks every model against SeisBench, so run it on PRs to catch
+  # a broken export before a release. Pushes to main repeat the PR run.
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
   push:
-    branches: [main]
     tags:
       - "v*"
 
@@ -48,3 +52,12 @@ jobs:
             dist/tflite/*.tflite
             dist/tflite/phasenet-tflite.json
             dist/torchscript-seisbench-phasenet.tar.gz
+      - name: Keep "latest" on v0.0.1
+        # make_latest: false did not stop v0.2.0 from becoming "latest", so set
+        # it back explicitly.
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit v0.0.1 --repo "${GITHUB_REPOSITORY}" --latest
+          test "$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)" = v0.0.1

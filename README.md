@@ -61,7 +61,7 @@ A model takes `(1, 3001, 3)` float32, samples by components in its `component_or
 
 ## Distribution of Models
 
-GitHub Actions builds the models on every push and publishes them on `v*` tags (see `.github/workflows`). A release holds:
+GitHub Actions builds the models on every pull request and publishes them on `v*` tags (see `.github/workflows`). The release is not marked "latest": that stays on `v0.0.1`, because older firmware downloads `releases/latest/download/torchscript-seisbench-phasenet.tar.gz`. A release holds:
 
 * `phasenet-tflite.json`: the manifest, with every model's metadata (thresholds, blinding, normalisation, component order, noise index), file name, size and SHA-256,
 * `PhaseNet-<weights>-v<version>.tflite`, one per model, about 1.1 MB each (`jma_wc` 4.3 MB),
