@@ -1,24 +1,11 @@
-# QuakeSaver Neural Network Models
+# SeismiQ Neural Network Models
 
 [![Export models](https://github.com/seismiq-net/torch-models/actions/workflows/export-models.yml/badge.svg)](https://github.com/seismiq-net/torch-models/actions/workflows/export-models.yml)
 <a href="https://github.com/psf/black"><img alt="Code style: black" src="https://img.shields.io/badge/code%20style-black-000000.svg"></a>
 
-This repository assembles the neural network models for QuakeSaver seismic sensors.
+This repository assembles the neural network models for SeismiQ seismic sensors.
 
-The sensors run the models with [TensorFlow Lite](https://www.tensorflow.org/lite) 2.10, which the sensor image ships on both the CM4 (aarch64) and the Orange Pi Zero (armv7). The pre-trained [PyTorch](https://pytorch.org/) weights come from [SeisBench](https://github.com/seisbench/seisbench) and are converted here. Older firmware ran [TorchScript](https://pytorch.org/docs/stable/jit.html) exports; those are still built.
-
-### Why TFLite
-
-One 30 s PhaseNet window (`ethz` weights), measured on the bench sensors on 2026-11-29:
-
-| Runtime | CM4, 600 MHz | Orange Pi Zero, A7 1 GHz | Extra RAM | New in the image |
-| --- | --- | --- | --- | --- |
-| **TFLite 2.10**, 1 thread | **26 ms** | **76 ms** | ~9 MB | nothing (already there, 2.5 MB) |
-| ONNX Runtime 1.23, 1 thread | 23 ms | no armv7 build | ~27 MB | 15 MB wheel, 42 MB installed |
-| plain numpy (no BLAS on the image) | 211 ms | 423 ms | ~4 MB | nothing |
-| PyTorch | — | no armv7 build | — | 461 MB aarch64 wheel |
-
-All outputs agree with PyTorch to 2e-6. The Orange Pi has about 150 MB of RAM left while ringnes runs.
+The sensors run the models with [TensorFlow Lite](https://www.tensorflow.org/lite) 2.10. The pre-trained [PyTorch](https://pytorch.org/) weights come from [SeisBench](https://github.com/seisbench/seisbench) and are converted here. Older firmware ran [TorchScript](https://pytorch.org/docs/stable/jit.html) exports; those are still built.
 
 ## Available Models
 
@@ -80,4 +67,4 @@ GitHub Actions builds the models on every push and publishes them on `v*` tags (
 * `PhaseNet-<weights>-v<version>.tflite`, one per model, about 1.1 MB each (`jma_wc` 4.3 MB),
 * `torchscript-seisbench-phasenet.tar.gz` for older firmware.
 
-ringnes pins a release tag, reads the manifest and downloads only the model a sensor is configured for. Releases are published without the "latest" flag: firmware from before the TFLite port downloads `releases/latest/download/torchscript-seisbench-phasenet.tar.gz`, so "latest" stays on `v0.0.1`.
+ringnes pins a release tag, reads the manifest and downloads only the model a sensor is configured for.
